@@ -95,7 +95,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       // Save session explicitly before redirecting
-      req.session.save((err) => {
+      req.session.save((err: any) => {
         if (err) {
           console.error("Session save error:", err);
           return res.status(500).json({ message: "Session save failed" });
@@ -479,6 +479,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bookingData = insertBookingSchema.parse(req.body);
       console.log("Parsed booking data:", bookingData);
       
+      // Calculate repeat customer count if phone number is provided
+      let repeatCount = 0;
+      if (bookingData.phoneNumber) {
+        try {
+          const existingBookings = await storage.getBookingsByPhoneNumber(bookingData.phoneNumber);
+          repeatCount = existingBookings.length;
+          console.log(`Found ${repeatCount} existing bookings for phone number: ${bookingData.phoneNumber}`);
+        } catch (error) {
+          console.warn("Error counting repeat bookings:", error);
+          // Continue with repeatCount = 0 if there's an error
+        }
+      }
+      
+      // Add repeat count to booking data
+      const bookingDataWithRepeat = {
+        ...bookingData,
+        repeatCount
+      };
+      
       // Validate that cash + UPI equals total amount
       const totalPaid = bookingData.cashAmount + bookingData.upiAmount;
       const snacksPaid = (bookingData.snacksCash || 0) + (bookingData.snacksUpi || 0);
@@ -548,9 +567,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // Include phone number in booking data
+      // Include phone number in booking data with repeat count
       const booking = await storage.createBooking({
-        ...bookingData,
+        ...bookingDataWithRepeat,
         createdBy: creatorId,
       } as any);
 
@@ -603,6 +622,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching bookings by date range:", error);
       res.status(500).json({ message: "Failed to fetch bookings" });
+    }
+  });
+
+  // Get single booking by ID
+  app.get('/api/bookings/:id', isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const booking = await storage.getBookingById(id);
+      
+      if (!booking) {
+        return res.status(404).json({ message: "Booking not found" });
+      }
+      
+      res.json(booking);
+    } catch (error) {
+      console.error("Error fetching booking by ID:", error);
+      res.status(500).json({ message: "Failed to fetch booking" });
+    }
+  });
+
+  // Search bookings by phone number
+  app.get('/api/bookings/search', isAuthenticated, async (req, res) => {
+    try {
+      const { phone } = req.query;
+      if (!phone) {
+        return res.status(400).json({ message: "Phone number is required" });
+      }
+      
+      const bookings = await storage.getBookingsByPhoneNumber(phone as string);
+      res.json(bookings);
+    } catch (error) {
+      console.error("Error searching bookings by phone:", error);
+      res.status(500).json({ message: "Failed to search bookings" });
     }
   });
 
@@ -895,7 +947,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Start date and end date are required" });
       }
       
-      const reports = await storage.getSalesReports(startDate as string, endDate as string);
+      const reports = await storage.getSalesReports();
       res.json(reports);
     } catch (error) {
       console.error("Error fetching sales reports:", error);
@@ -912,7 +964,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Date is required" });
       }
       
-      const report = await storage.generateDailySalesReport(date);
+      const report = await storage.generateDailySalesReport(date, {});
       await storage.logActivity(userId, "GENERATE", "SALES_REPORT", report.id, `Generated sales report for ${date}`);
       
       res.json(report);
@@ -938,8 +990,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Remove undefined fields
       Object.keys(updateData).forEach(key => {
-        if (updateData[key] === undefined) {
-          delete updateData[key];
+        if ((updateData as any)[key] === undefined) {
+          delete (updateData as any)[key];
         }
       });
       

@@ -82,6 +82,19 @@ export const storage = {
     return result[0];
   },
 
+  async getBookingsByPhoneNumber(phoneNumber: string) {
+    return db.query.bookings.findMany({
+      where: eq(bookings.phoneNumber, phoneNumber),
+      orderBy: (bookings, { desc }) => [desc(bookings.createdAt)],
+    });
+  },
+
+  async getBookingById(bookingId: string) {
+    return db.query.bookings.findFirst({
+      where: eq(bookings.id, bookingId),
+    });
+  },
+
   async updateBooking(bookingId: string, updateData: any) {
     const result = await db.update(bookings)
       .set(updateData)

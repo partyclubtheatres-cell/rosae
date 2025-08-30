@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { X, Save } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { insertBookingSchema } from "@shared/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -59,11 +61,19 @@ export function BookingModal({ isOpen, onClose, onSuccess }: BookingModalProps) 
       theatreName: "",
       timeSlot: "",
       guests: "1",
+      customerName: "",
+      phoneNumber: "",
+      age: "",
       totalAmount: "",
       cashAmount: "0",
       upiAmount: "0",
-      phoneNumber: "",
       bookingDate: new Date().toISOString().split('T')[0],
+      isEighteenPlus: true,
+      eighteenPlusReason: "",
+      eighteenPlusDescription: "",
+      visited: true,
+      visitedReason: "",
+      visitedDescription: "",
     },
   });
 
@@ -230,6 +240,26 @@ export function BookingModal({ isOpen, onClose, onSuccess }: BookingModalProps) 
 
               <FormField
                 control={form.control}
+                name="customerName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-gray-300">Customer Name *</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="text"
+                        placeholder="Enter customer name"
+                        className="bg-gray-800 border-gray-600 text-white"
+                        data-testid="input-customer-name"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
                 name="phoneNumber"
                 render={({ field }) => (
                   <FormItem>
@@ -240,6 +270,28 @@ export function BookingModal({ isOpen, onClose, onSuccess }: BookingModalProps) 
                         placeholder="+91 9876543210"
                         className="bg-gray-800 border-gray-600 text-white"
                         data-testid="input-phone-number"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="age"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-gray-300">Age</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="120"
+                        placeholder="25"
+                        className="bg-gray-800 border-gray-600 text-white"
+                        data-testid="input-age"
                         {...field}
                       />
                     </FormControl>
@@ -339,6 +391,146 @@ export function BookingModal({ isOpen, onClose, onSuccess }: BookingModalProps) 
                   </FormItem>
                 )}
               />
+            </div>
+
+            {/* 18+ Status Toggle */}
+            <div className="space-y-4">
+              <FormField
+                control={form.control}
+                name="isEighteenPlus"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border border-gray-600 p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base text-gray-300">18+ Content</FormLabel>
+                      <div className="text-sm text-gray-400">
+                        Is this booking for 18+ content?
+                      </div>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="switch-eighteen-plus"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              {!form.watch("isEighteenPlus") && (
+                <div className="space-y-4 pl-4 border-l-2 border-red-500">
+                  <FormField
+                    control={form.control}
+                    name="eighteenPlusReason"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-300">Reason for No</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="bg-gray-800 border-gray-600 text-white">
+                              <SelectValue placeholder="Select reason" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="bg-gray-800 border-gray-600">
+                            <SelectItem value="cancelled_show">Cancelled Show</SelectItem>
+                            <SelectItem value="refunded">Refunded</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="eighteenPlusDescription"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-300">Description</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Enter description for the reason"
+                            className="bg-gray-800 border-gray-600 text-white"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Visited Status Toggle */}
+            <div className="space-y-4">
+              <FormField
+                control={form.control}
+                name="visited"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border border-gray-600 p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="text-base text-gray-300">Visited</FormLabel>
+                      <div className="text-sm text-gray-400">
+                        Did the customer visit for this booking?
+                      </div>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        data-testid="switch-visited"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              {!form.watch("visited") && (
+                <div className="space-y-4 pl-4 border-l-2 border-yellow-500">
+                  <FormField
+                    control={form.control}
+                    name="visitedReason"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-300">Reason for No</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="bg-gray-800 border-gray-600 text-white">
+                              <SelectValue placeholder="Select reason" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="bg-gray-800 border-gray-600">
+                            <SelectItem value="cancelled">Cancelled</SelectItem>
+                            <SelectItem value="rescheduled">Rescheduled</SelectItem>
+                            <SelectItem value="by_mistake">By Mistake</SelectItem>
+                            <SelectItem value="didnt_come">Didn't Come</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="visitedDescription"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-300">Description</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Enter description for the reason"
+                            className="bg-gray-800 border-gray-600 text-white"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
             </div>
 
 

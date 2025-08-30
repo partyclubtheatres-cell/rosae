@@ -42,7 +42,7 @@ export default function AdminPanel() {
   }, [isAuthenticated, isLoading, user, toast]);
 
   const { data: users, isLoading: isUsersLoading } = useQuery<any[]>({
-    queryKey: ["/api/admin/users"],
+    queryKey: ["/api/users"],
     enabled: user?.role === 'admin',
   });
 

@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Calendar, Users, IndianRupee, Search, X, Edit, Trash2, Phone, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Calendar, Users, IndianRupee, Search, X, Edit, Trash2, Phone, ChevronLeft, ChevronRight, Printer } from "lucide-react";
 
 export default function Bookings() {
   const { toast } = useToast();
@@ -35,6 +35,10 @@ export default function Bookings() {
   const [phoneFilter, setPhoneFilter] = useState("");
   const [bookingDateFilter, setBookingDateFilter] = useState("");
   const [filteredBookings, setFilteredBookings] = useState<any[]>([]);
+  
+  // Date range filter states
+  const [startDateFilter, setStartDateFilter] = useState("");
+  const [endDateFilter, setEndDateFilter] = useState("");
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -175,6 +179,100 @@ export default function Bookings() {
   const totalPages = data?.pagination?.totalPages || 0;
   const currentBookings = data?.bookings || [];
 
+  // Print functionality
+  const handlePrint = () => {
+    let bookingsToPrint = currentBookings;
+    
+    // Apply date range filter if set
+    if (startDateFilter && endDateFilter) {
+      bookingsToPrint = currentBookings.filter((booking: any) => {
+        const bookingDate = new Date(booking.bookingDate);
+        const startDate = new Date(startDateFilter);
+        const endDate = new Date(endDateFilter);
+        return bookingDate >= startDate && bookingDate <= endDate;
+      });
+    }
+
+    // Create print content
+    const printContent = `
+      <html>
+        <head>
+          <title>ROSAE Theatre Bookings Report</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            h1 { color: #dc2626; text-align: center; margin-bottom: 20px; }
+            .date-range { text-align: center; margin-bottom: 20px; color: #666; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; font-weight: bold; }
+            tr:nth-child(even) { background-color: #f9f9f9; }
+            .status { padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+            .yes { background-color: #dcfce7; color: #166534; }
+            .no { background-color: #fecaca; color: #991b1b; }
+            .partial { background-color: #fef3c7; color: #92400e; }
+            .footer { margin-top: 30px; text-align: center; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <h1>ROSAE Theatre Bookings Report</h1>
+          ${startDateFilter && endDateFilter ? 
+            `<div class="date-range">Date Range: ${formatDate(startDateFilter)} to ${formatDate(endDateFilter)}</div>` :
+            `<div class="date-range">All Bookings</div>`
+          }
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Customer Name</th>
+                <th>Theatre</th>
+                <th>Time Slot</th>
+                <th>Guests</th>
+                <th>Phone</th>
+                <th>18+</th>
+                <th>Visited</th>
+                <th>Repeat Count</th>
+                <th>Total Amount</th>
+                <th>Cash</th>
+                <th>UPI</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${bookingsToPrint.map((booking: any) => `
+                <tr>
+                  <td>${formatDate(booking.bookingDate)}</td>
+                  <td>${booking.customerName || 'N/A'}</td>
+                  <td>${booking.theatreName}</td>
+                  <td>${booking.timeSlot}</td>
+                  <td>${booking.guests}</td>
+                  <td>${booking.phoneNumber || 'N/A'}</td>
+                  <td><span class="status ${booking.isEighteenPlus ? 'yes' : 'no'}">${booking.isEighteenPlus ? 'Yes' : 'No'}</span></td>
+                  <td><span class="status ${booking.visited ? 'yes' : 'no'}">${booking.visited ? 'Yes' : 'No'}</span></td>
+                  <td>${booking.repeatCount || 0}</td>
+                  <td>${formatCurrency(Number(booking.totalAmount))}</td>
+                  <td>${formatCurrency(Number(booking.cashAmount))}</td>
+                  <td>${formatCurrency(Number(booking.upiAmount))}</td>
+                  <td><span class="status ${getPaymentStatus(Number(booking.totalAmount)) === 'full' ? 'yes' : 'partial'}">${getPaymentStatus(Number(booking.totalAmount)) === 'full' ? 'Full Payment' : 'Partial Payment'}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <div class="footer">
+            Generated on ${new Date().toLocaleDateString('en-IN')} | Total Bookings: ${bookingsToPrint.length}
+          </div>
+        </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+    }
+  };
+
   return (
     <Layout>
       <div className="p-6">
@@ -194,15 +292,25 @@ export default function Bookings() {
         </div>
         
         {/* Filters */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          {(dateFilter || phoneFilter || bookingDateFilter) && (
-            <div className="col-span-full flex justify-end">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          {(dateFilter || phoneFilter || bookingDateFilter || startDateFilter || endDateFilter) && (
+            <div className="col-span-full flex justify-between items-center">
+              <Button
+                onClick={handlePrint}
+                className="bg-rosae-red hover:bg-rosae-dark-red px-6 py-2"
+                data-testid="button-print-bookings"
+              >
+                <Printer className="mr-2 w-4 h-4" />
+                Print Bookings
+              </Button>
               <Button
                 variant="outline"
                 onClick={() => {
                   setDateFilter("");
                   setPhoneFilter("");
                   setBookingDateFilter("");
+                  setStartDateFilter("");
+                  setEndDateFilter("");
                 }}
                 className="border-gray-600 text-gray-300 hover:bg-gray-700"
                 data-testid="button-clear-all-filters"
@@ -273,6 +381,51 @@ export default function Bookings() {
             )}
             <span className="text-xs text-gray-400 mt-1 block">Filter by booking date</span>
           </div>
+          
+          {/* Date range filters row */}
+          <div className="col-span-full grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="relative">
+              <Input
+                type="date"
+                placeholder="Start date"
+                className="bg-gray-800 border-gray-600 text-white pr-10"
+                value={startDateFilter}
+                onChange={(e) => setStartDateFilter(e.target.value)}
+                data-testid="input-start-date-filter"
+              />
+              {startDateFilter && (
+                <button 
+                  className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
+                  onClick={() => setStartDateFilter("")}
+                  data-testid="button-clear-start-date-filter"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+              <span className="text-xs text-gray-400 mt-1 block">Date range start</span>
+            </div>
+            
+            <div className="relative">
+              <Input
+                type="date"
+                placeholder="End date"
+                className="bg-gray-800 border-gray-600 text-white pr-10"
+                value={endDateFilter}
+                onChange={(e) => setEndDateFilter(e.target.value)}
+                data-testid="input-end-date-filter"
+              />
+              {endDateFilter && (
+                <button 
+                  className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
+                  onClick={() => setEndDateFilter("")}
+                  data-testid="button-clear-end-date-filter"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+              <span className="text-xs text-gray-400 mt-1 block">Date range end</span>
+            </div>
+          </div>
         </div>
 
         <Card className="bg-rosae-dark-gray border-gray-600">
@@ -288,10 +441,14 @@ export default function Bookings() {
                     <thead>
                       <tr className="text-left text-gray-400 text-sm border-b border-gray-600">
                         <th className="pb-3">Date</th>
+                        <th className="pb-3">Customer Name</th>
                         <th className="pb-3">Theatre</th>
                         <th className="pb-3">Time Slot</th>
                         <th className="pb-3">Guests</th>
                         <th className="pb-3">Phone</th>
+                        <th className="pb-3">18+</th>
+                        <th className="pb-3">Visited</th>
+                        <th className="pb-3">Repeat</th>
                         <th className="pb-3">Total Amount</th>
                         <th className="pb-3">Cash</th>
                         <th className="pb-3">UPI</th>
@@ -310,6 +467,7 @@ export default function Bookings() {
                               <span className="text-sm">{formatDate(booking.bookingDate)}</span>
                             </div>
                           </td>
+                          <td className="py-4 font-medium">{booking.customerName || 'N/A'}</td>
                           <td className="py-4 font-medium">{booking.theatreName}</td>
                           <td className="py-4 text-gray-300 text-sm">{booking.timeSlot}</td>
                           <td className="py-4">
@@ -323,6 +481,27 @@ export default function Bookings() {
                               <Phone className="w-4 h-4 text-gray-400 mr-2" />
                               <span className="text-sm">{booking.phoneNumber || 'N/A'}</span>
                             </div>
+                          </td>
+                          <td className="py-4">
+                            <Badge className={booking.isEighteenPlus 
+                              ? 'bg-green-600/20 text-green-400 border-green-600/30'
+                              : 'bg-red-600/20 text-red-400 border-red-600/30'
+                            }>
+                              {booking.isEighteenPlus ? 'Yes' : 'No'}
+                            </Badge>
+                          </td>
+                          <td className="py-4">
+                            <Badge className={booking.visited 
+                              ? 'bg-green-600/20 text-green-400 border-green-600/30'
+                              : 'bg-yellow-600/20 text-yellow-400 border-yellow-600/30'
+                            }>
+                              {booking.visited ? 'Yes' : 'No'}
+                            </Badge>
+                          </td>
+                          <td className="py-4">
+                            <Badge className='bg-blue-600/20 text-blue-400 border-blue-600/30'>
+                              {booking.repeatCount || 0}
+                            </Badge>
                           </td>
                           <td className="py-4 font-semibold">
                             <div className="flex items-center">

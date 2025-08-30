@@ -15,6 +15,7 @@ import {
   LogOut,
   Shield,
   Settings,
+  ClipboardCheck,
   X
 } from "lucide-react";
 
@@ -39,6 +40,11 @@ const navigationItems = [
     name: "Analytics",
     href: "/analytics", 
     icon: PieChart,
+  },
+  {
+    name: "Verification",
+    href: "/verification",
+    icon: ClipboardCheck,
   },
   {
     name: "Expenses",

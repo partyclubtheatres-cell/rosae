@@ -49,7 +49,9 @@ export const bookings = sqliteTable("bookings", {
   theatreName: text("theatre_name").notNull(),
   timeSlot: text("time_slot").notNull(),
   guests: integer("guests").notNull(),
+  customerName: text("customer_name").notNull(),
   phoneNumber: text("phone_number"),
+  age: integer("age"),
   totalAmount: real("total_amount").notNull().default(0),
   cashAmount: real("cash_amount").notNull().default(0),
   upiAmount: real("upi_amount").notNull().default(0),
@@ -57,8 +59,16 @@ export const bookings = sqliteTable("bookings", {
   snacksCash: real("snacks_cash").notNull().default(0),
   snacksUpi: real("snacks_upi").notNull().default(0),
   bookingDate: text("booking_date").notNull(),
+  isEighteenPlus: integer("is_eighteen_plus", { mode: "boolean" }).notNull().default(true),
+  eighteenPlusReason: text("eighteen_plus_reason"),
+  eighteenPlusDescription: text("eighteen_plus_description"),
+  visited: integer("visited", { mode: "boolean" }).notNull().default(true),
+  visitedReason: text("visited_reason"),
+  visitedDescription: text("visited_description"),
+  repeatCount: integer("repeat_count").notNull().default(0),
   createdBy: text("created_by").references(() => users.id),
   createdAt: text("created_at").default(sql`(CURRENT_TIMESTAMP)`),
+  updatedAt: text("updated_at").default(sql`(CURRENT_TIMESTAMP)`),
 });
 
 // Expenses
@@ -164,15 +174,25 @@ export const insertBookingSchema = createInsertSchema(bookings).omit({
   id: true,
   createdBy: true,
   createdAt: true,
+  updatedAt: true,
+  repeatCount: true,
 }).extend({
   guests: z.coerce.number().min(1),
+  customerName: z.string().min(1, "Customer name is required"),
   phoneNumber: z.string().min(10).max(15).optional(),
+  age: z.coerce.number().min(1).max(120).optional(),
   totalAmount: z.coerce.number().min(0),
   cashAmount: z.coerce.number().min(0),
   upiAmount: z.coerce.number().min(0),
   snacksAmount: z.coerce.number().min(0).optional(),
   snacksCash: z.coerce.number().min(0).optional(),
   snacksUpi: z.coerce.number().min(0).optional(),
+  isEighteenPlus: z.boolean().default(true),
+  eighteenPlusReason: z.string().optional(),
+  eighteenPlusDescription: z.string().optional(),
+  visited: z.boolean().default(true),
+  visitedReason: z.string().optional(),
+  visitedDescription: z.string().optional(),
 });
 
 export const insertExpenseSchema = createInsertSchema(expenses).omit({
